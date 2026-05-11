@@ -105,18 +105,21 @@ export default function AuditPage() {
     
     try {
       // Import runAudit and nanoid dynamically for client-side execution
-      const { runAudit } = await import("@/lib/audit-engine");
+      const { runAudit, encodeAuditInput } = await import("@/lib/audit-engine");
       const { nanoid } = await import("nanoid");
       
       const auditId = nanoid(12);
       const input = { tools: rows, teamSize, useCase };
       const result = runAudit(input, auditId);
       
+      // Encode input for the URL to support sharing on static hosts
+      const encodedData = encodeAuditInput(input);
+
       // AI Summary fallback (as /api/summary won't work on GitHub Pages)
       result.aiSummary = `Our engine detected $${result.totalMonthlySavings.toLocaleString()}/mo in potential savings across ${rows.length} tools. Focus on consolidating overlapping coding assistants and right-sizing seats for your ${teamSize}-person team.`;
 
       store.setLastResult(result);
-      router.push(`/results?id=${auditId}`);
+      router.push(`/results?id=${auditId}${encodedData ? `&data=${encodedData}` : ""}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
       setLoading(false);

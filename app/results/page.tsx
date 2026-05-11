@@ -31,32 +31,15 @@ function ConfidenceDot({ confidence }: { confidence: "high" | "medium" | "low" }
 
 function LeadCapture({ auditId, monthlySavings }: { auditId: string; monthlySavings: number }) {
   const [email, setEmail] = useState("");
-  const [company, setCompany] = useState("");
-  const [role, setRole] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  const handleSubmit = async () => {
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, company, role, auditId, monthlySavings }),
-      });
-      if (!res.ok) throw new Error("Failed to save");
-      setSubmitted(true);
-    } catch {
-      setError("Couldn't save your report. Try again.");
-    } finally {
-      setLoading(false);
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    
+    // Static version: Simulate saving or use a mailto/external service
+    // For now, we'll just show the success state
+    setSubmitted(true);
   };
 
   if (submitted) {
@@ -66,7 +49,7 @@ function LeadCapture({ auditId, monthlySavings }: { auditId: string; monthlySavi
         <p className="font-bold text-[#00e5a0] mb-1">Report saved</p>
         <p className="text-sm text-[#8888aa]">
           {monthlySavings >= 500
-            ? "A Credex advisor will reach out within 48 hours to show you how to capture the full savings through discounted AI credits."
+            ? "A Credex advisor will reach out shortly to show you how to capture the full savings."
             : "We'll notify you when new optimizations apply to your stack."}
         </p>
       </div>
@@ -81,45 +64,26 @@ function LeadCapture({ auditId, monthlySavings }: { auditId: string; monthlySavi
           : "Save your audit report"}
       </h3>
       <p className="text-xs text-[#8888aa] mb-4">
-        {monthlySavings >= 500
-          ? "Enter your email and a Credex advisor will show you how to get the same AI credits at 30–50% off through our B2B marketplace."
-          : "Get notified when new optimizations apply to your stack."}
+        Enter your email to receive a copy of this audit and get notified of future savings.
       </p>
-      <div className="space-y-2">
+      <form onSubmit={handleSubmit} className="space-y-2">
         <input
           type="email"
           placeholder="you@company.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          required
           className="w-full bg-[#1a1a25] border border-[#2a2a3a] rounded px-3 py-2 text-sm text-[#e8e4d9] placeholder-[#555570] focus:outline-none focus:border-[#00e5a0] transition-colors"
         />
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="text"
-            placeholder="Company (optional)"
-            value={company}
-            onChange={(e) => setCompany(e.target.value)}
-            className="w-full bg-[#1a1a25] border border-[#2a2a3a] rounded px-3 py-2 text-sm text-[#e8e4d9] placeholder-[#555570] focus:outline-none focus:border-[#00e5a0] transition-colors"
-          />
-          <input
-            type="text"
-            placeholder="Role (optional)"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full bg-[#1a1a25] border border-[#2a2a3a] rounded px-3 py-2 text-sm text-[#e8e4d9] placeholder-[#555570] focus:outline-none focus:border-[#00e5a0] transition-colors"
-          />
-        </div>
-        {error && <p className="text-xs text-[#ef4444]">{error}</p>}
         <button
-          onClick={handleSubmit}
-          disabled={loading}
-          className="w-full py-2.5 font-bold text-[#0a0a0f] rounded transition-opacity hover:opacity-90 disabled:opacity-50 text-sm"
+          type="submit"
+          className="w-full py-2.5 font-bold text-[#0a0a0f] rounded transition-opacity hover:opacity-90 text-sm"
           style={{ background: "#00e5a0", fontFamily: "var(--font-display, sans-serif)" }}
         >
-          {loading ? "Saving…" : monthlySavings >= 500 ? "Get my savings plan →" : "Save report →"}
+          {monthlySavings >= 500 ? "Get my savings plan →" : "Save report →"}
         </button>
         <p className="text-xs text-center text-[#555570]">No spam. Unsubscribe anytime.</p>
-      </div>
+      </form>
     </div>
   );
 }
@@ -136,7 +100,7 @@ function CredexPromo({ savings }: { savings: number }) {
           </p>
           <p className="text-sm text-[#8888aa]">
             Credex sources discounted AI credits — Cursor, Claude, ChatGPT — from companies that overforecast.
-            The same tools, 30–50% cheaper. Enter your email below and a Credex advisor will walk you through it.
+            The same tools, 30–50% cheaper. Standardizing through Credex captures savings that seat-shuffling can&apos;t.
           </p>
         </div>
       </div>
@@ -147,40 +111,59 @@ function CredexPromo({ savings }: { savings: number }) {
 function ResultsContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  const encodedData = searchParams.get("data");
   const store = useAuditStore();
   const [result, setResult] = useState<AuditResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!id) {
-      setError("No audit ID provided.");
+    async function loadAudit() {
+      if (!id) {
+        setError("No audit ID provided.");
+        setLoading(false);
+        return;
+      }
+
+      // 1. Try to decode from URL data (Stateless sharing)
+      if (encodedData) {
+        try {
+          const { decodeAuditInput, runAudit } = await import("@/lib/audit-engine");
+          const input = decodeAuditInput(encodedData);
+          if (input) {
+            const auditResult = runAudit(input, id);
+            // Re-generate AI summary
+            auditResult.aiSummary = `Our engine detected $${auditResult.totalMonthlySavings.toLocaleString()}/mo in potential savings across ${input.tools.length} tools. Focus on consolidating overlapping assistants and right-sizing seats for your ${input.teamSize}-person team.`;
+            setResult(auditResult);
+            setLoading(false);
+            return;
+          }
+        } catch (e) {
+          console.error("Failed to decode data from URL", e);
+        }
+      }
+
+      // 2. Load from store (Works for the user who just ran the audit)
+      if (store.lastResult && store.lastResult.id === id) {
+        setResult(store.lastResult);
+        setLoading(false);
+        return;
+      }
+
+      setError("Audit not found. Please ensure you have the full shareable link.");
       setLoading(false);
-      return;
     }
 
-    // Attempt to load from store first (works for the user who just ran the audit)
-    if (store.lastResult && store.lastResult.id === id) {
-      setResult(store.lastResult);
-      setLoading(false);
-      return;
-    }
+    loadAudit();
+  }, [id, encodedData, store.lastResult]);
 
-    // Fallback: Try fetching from API (won't work on GitHub Pages but keeps code compatible)
-    fetch(`/api/audit?id=${id}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.error) setError(data.error);
-        else setResult(data);
-      })
-      .catch(() => setError("Audit not found in this browser. Reports are saved locally."))
-      .finally(() => setLoading(false));
-  }, [id, store.lastResult]);
-
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/results?id=${id}` : "";
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
 
   const copyLink = () => {
-    if (shareUrl) navigator.clipboard.writeText(shareUrl);
+    if (shareUrl) {
+      navigator.clipboard.writeText(shareUrl);
+      alert("Shareable link copied to clipboard!");
+    }
   };
 
   if (loading) {

@@ -638,6 +638,27 @@ function detectOverlaps(results: ToolAuditResult[], useCase: UseCase): ToolAudit
 
 // ── Main audit function ────────────────────────────────────────────────────
 
+export function encodeAuditInput(input: AuditInput): string {
+  try {
+    const json = JSON.stringify(input);
+    // Use btoa with encodeURIComponent for safe base64 encoding of Unicode
+    return btoa(encodeURIComponent(json));
+  } catch (e) {
+    console.error("Failed to encode audit input", e);
+    return "";
+  }
+}
+
+export function decodeAuditInput(encoded: string): AuditInput | null {
+  try {
+    const json = decodeURIComponent(atob(encoded));
+    return JSON.parse(json) as AuditInput;
+  } catch (e) {
+    console.error("Failed to decode audit input", e);
+    return null;
+  }
+}
+
 export function runAudit(input: AuditInput, auditId: string): AuditResult {
   const toolResults: ToolAuditResult[] = [];
 
