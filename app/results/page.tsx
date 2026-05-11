@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAuditStore } from "@/lib/store";
 import type { AuditResult } from "@/lib/audit-engine";
 
@@ -143,14 +144,21 @@ function CredexPromo({ savings }: { savings: number }) {
   );
 }
 
-export default function ResultsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function ResultsContent() {
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
   const store = useAuditStore();
   const [result, setResult] = useState<AuditResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!id) {
+      setError("No audit ID provided.");
+      setLoading(false);
+      return;
+    }
+
     // Attempt to load from store first (works for the user who just ran the audit)
     if (store.lastResult && store.lastResult.id === id) {
       setResult(store.lastResult);
@@ -169,7 +177,7 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
       .finally(() => setLoading(false));
   }, [id, store.lastResult]);
 
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/results/${id}` : "";
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/results?id=${id}` : "";
 
   const copyLink = () => {
     if (shareUrl) navigator.clipboard.writeText(shareUrl);
@@ -186,7 +194,7 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
     );
   }
 
-  if (error || !result) {
+  if (error || !result || !id) {
     return (
       <div className="min-h-screen flex items-center justify-center text-center">
         <div>
@@ -347,5 +355,20 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
         </p>
       </div>
     </div>
+  );
+}
+
+export default function ResultsPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-[#00e5a0] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-sm text-[#8888aa]">Loading…</p>
+        </div>
+      </div>
+    }>
+      <ResultsContent />
+    </Suspense>
   );
 }

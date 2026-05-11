@@ -116,7 +116,7 @@ export default function AuditPage() {
       result.aiSummary = `Our engine detected $${result.totalMonthlySavings.toLocaleString()}/mo in potential savings across ${rows.length} tools. Focus on consolidating overlapping coding assistants and right-sizing seats for your ${teamSize}-person team.`;
 
       store.setLastResult(result);
-      router.push(`/results/${auditId}`);
+      router.push(`/results?id=${auditId}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
       setLoading(false);

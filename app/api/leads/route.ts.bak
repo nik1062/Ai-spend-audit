@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
                     ? `<p><strong>We identified $${monthlySavings}/mo in savings for your team.</strong> A Credex advisor will reach out within 48 hours to show you how to capture more through discounted AI credits.</p>`
                     : `<p>Your audit found $${monthlySavings}/mo in potential savings. We'll notify you when new optimizations apply to your stack.</p>`
                 }
-                <p>View your audit: <a href="${process.env.NEXT_PUBLIC_URL}/results/${auditId}">${process.env.NEXT_PUBLIC_URL}/results/${auditId}</a></p>
+                <p>View your audit: <a href="${process.env.NEXT_PUBLIC_URL}/results?id=${auditId}">${process.env.NEXT_PUBLIC_URL}/results?id=${auditId}</a></p>
                 <hr style="border: 1px solid #e2e8f0; margin: 24px 0;" />
                 <p style="color: #64748b; font-size: 12px;">SpendLens by Credex · credex.rocks</p>
               </div>
