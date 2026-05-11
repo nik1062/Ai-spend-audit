@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
+import { useAuditStore } from "@/lib/store";
 import type { AuditResult } from "@/lib/audit-engine";
 
 function SavingsChip({ amount }: { amount: number }) {
@@ -144,20 +145,29 @@ function CredexPromo({ savings }: { savings: number }) {
 
 export default function ResultsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const store = useAuditStore();
   const [result, setResult] = useState<AuditResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // Attempt to load from store first (works for the user who just ran the audit)
+    if (store.lastResult && store.lastResult.id === id) {
+      setResult(store.lastResult);
+      setLoading(false);
+      return;
+    }
+
+    // Fallback: Try fetching from API (won't work on GitHub Pages but keeps code compatible)
     fetch(`/api/audit?id=${id}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.error) setError(data.error);
         else setResult(data);
       })
-      .catch(() => setError("Failed to load audit"))
+      .catch(() => setError("Audit not found in this browser. Reports are saved locally."))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, store.lastResult]);
 
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/results/${id}` : "";
 

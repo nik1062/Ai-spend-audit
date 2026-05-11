@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { AuditInput, ToolInput } from "./audit-engine";
+import type { AuditInput, ToolInput, AuditResult } from "./audit-engine";
 import type { ToolId, UseCase } from "./pricing";
 
 interface AuditStore {
@@ -8,6 +8,7 @@ interface AuditStore {
   tools: ToolInput[];
   teamSize: number;
   useCase: UseCase;
+  lastResult: AuditResult | null;
 
   // Actions
   addTool: (toolId: ToolId, planId: string, seats: number, monthlySpend: number) => void;
@@ -15,6 +16,7 @@ interface AuditStore {
   removeTool: (index: number) => void;
   setTeamSize: (size: number) => void;
   setUseCase: (useCase: UseCase) => void;
+  setLastResult: (result: AuditResult) => void;
   reset: () => void;
   getInput: () => AuditInput;
 }
@@ -23,6 +25,7 @@ const DEFAULT_STATE = {
   tools: [] as ToolInput[],
   teamSize: 5,
   useCase: "mixed" as UseCase,
+  lastResult: null,
 };
 
 export const useAuditStore = create<AuditStore>()(
@@ -50,6 +53,7 @@ export const useAuditStore = create<AuditStore>()(
 
       setTeamSize: (teamSize) => set({ teamSize }),
       setUseCase: (useCase) => set({ useCase }),
+      setLastResult: (lastResult) => set({ lastResult }),
 
       reset: () => set(DEFAULT_STATE),
 
@@ -68,6 +72,7 @@ export const useAuditStore = create<AuditStore>()(
         tools: state.tools,
         teamSize: state.teamSize,
         useCase: state.useCase,
+        lastResult: state.lastResult,
       }),
     }
   )

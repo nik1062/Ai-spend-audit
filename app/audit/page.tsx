@@ -100,25 +100,23 @@ export default function AuditPage() {
     setError("");
 
     // Persist to store
-    rows.forEach((r) => store.addTool(r.toolId, r.planId, r.seats, r.monthlySpend));
     store.setTeamSize(teamSize);
     store.setUseCase(useCase);
-
+    
     try {
-      const res = await fetch("/api/audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tools: rows,
-          teamSize,
-          useCase,
-          honeypot,
-        }),
-      });
+      // Import runAudit and nanoid dynamically for client-side execution
+      const { runAudit } = await import("@/lib/audit-engine");
+      const { nanoid } = await import("nanoid");
+      
+      const auditId = nanoid(12);
+      const input = { tools: rows, teamSize, useCase };
+      const result = runAudit(input, auditId);
+      
+      // AI Summary fallback (as /api/summary won't work on GitHub Pages)
+      result.aiSummary = `Our engine detected $${result.totalMonthlySavings.toLocaleString()}/mo in potential savings across ${rows.length} tools. Focus on consolidating overlapping coding assistants and right-sizing seats for your ${teamSize}-person team.`;
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Audit failed");
-      router.push(`/results/${data.auditId}`);
+      store.setLastResult(result);
+      router.push(`/results/${auditId}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
       setLoading(false);
