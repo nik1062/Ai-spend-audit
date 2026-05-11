@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0a0a0f;
+  --bg-card: #111118;
+  --bg-elevated: #1a1a25;
+  --border: #2a2a3a;
+  --border-accent: #3a3a5a;
+  --text-primary: #e8e4d9;
+  --text-secondary: #8888aa;
+  --text-muted: #555570;
+  --accent-green: #00e5a0;
+  --accent-amber: #f59e0b;
+  --accent-red: #ef4444;
+  --accent-blue: #6366f1;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: var(--font-mono), "Courier New", monospace;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(255,255,255,0.006) 2px, rgba(255,255,255,0.006) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #3a3a5a; border-radius: 2px; }
+
+input, select, textarea { font-family: inherit; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 229, 160, 0.2); }
+  50% { box-shadow: 0 0 0 8px rgba(0, 229, 160, 0); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.fade-in { animation: fadeIn 0.45s ease forwards; }
+.fade-in-1 { animation: fadeIn 0.45s 0.1s ease both; }
+.fade-in-2 { animation: fadeIn 0.45s 0.2s ease both; }
+.fade-in-3 { animation: fadeIn 0.45s 0.3s ease both; }
+.fade-in-4 { animation: fadeIn 0.45s 0.4s ease both; }
+.fade-in-5 { animation: fadeIn 0.45s 0.5s ease both; }
+
+.shimmer {
+  background: linear-gradient(90deg, #111118 25%, #1a1a25 50%, #111118 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+.pulse-green { animation: pulse-green 2s infinite; }
+.cursor-blink::after { content: "_"; animation: blink 1s step-end infinite; }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.card-hover {
+  transition: border-color 0.2s, background 0.2s;
+}
+.card-hover:hover {
+  border-color: var(--border-accent);
+  background: #13131e;
+}
